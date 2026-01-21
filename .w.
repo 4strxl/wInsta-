@@ -1,27 +1,42 @@
 -- astrxl-taxedU
 -- light purple edition
--- XENO-safe / no desync / no godmode
+-- XENO GUI load fix
+
+repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local PhysicsService = game:GetService("PhysicsService")
+local CoreGui = game:GetService("CoreGui")
 
 local player = Players.LocalPlayer
-local savedCFrame
-local tpEnabled = false
-local speedEnabled = false
-local noclipEnabled = false
+repeat task.wait() until player
+repeat task.wait() until player:FindFirstChild("PlayerGui")
 
 --------------------------------------------------
--- UI
+-- GUI PARENT (XENO SAFE)
 --------------------------------------------------
+local function getGuiParent()
+	if gethui then
+		return gethui()
+	end
+	pcall(function()
+		return CoreGui
+	end)
+	return player:WaitForChild("PlayerGui")
+end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "astrxl-taxedU"
 gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.IgnoreGuiInset = true
+gui.Parent = getGuiParent()
 
+--------------------------------------------------
+-- MAIN FRAME
+--------------------------------------------------
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 300, 0, 230)
 frame.Position = UDim2.new(0.5, -150, 0.5, -115)
@@ -31,9 +46,12 @@ frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
 
 local stroke = Instance.new("UIStroke", frame)
-stroke.Color = Color3.fromRGB(170, 130, 230)
+stroke.Color = Color3.fromRGB(165, 125, 225)
 stroke.Thickness = 2
 
+--------------------------------------------------
+-- TITLE
+--------------------------------------------------
 local header = Instance.new("TextLabel")
 header.Size = UDim2.new(1, -20, 0, 30)
 header.Position = UDim2.new(0, 10, 0, 8)
@@ -41,11 +59,11 @@ header.BackgroundTransparency = 1
 header.Text = "astrxl-taxedU"
 header.Font = Enum.Font.GothamBold
 header.TextSize = 18
-header.TextColor3 = Color3.fromRGB(40, 20, 80)
+header.TextColor3 = Color3.fromRGB(50, 20, 90)
 header.Parent = frame
 
 --------------------------------------------------
--- Button creator
+-- BUTTON CREATOR
 --------------------------------------------------
 local function createButton(text, y)
 	local btn = Instance.new("TextButton")
@@ -54,7 +72,7 @@ local function createButton(text, y)
 	btn.Text = text
 	btn.Font = Enum.Font.GothamMedium
 	btn.TextSize = 14
-	btn.TextColor3 = Color3.fromRGB(40, 20, 80)
+	btn.TextColor3 = Color3.fromRGB(50, 20, 90)
 	btn.BackgroundColor3 = Color3.fromRGB(230, 210, 255)
 	btn.BorderSizePixel = 0
 	btn.Parent = frame
@@ -71,44 +89,39 @@ local function createButton(text, y)
 end
 
 --------------------------------------------------
--- Buttons
+-- STATE
 --------------------------------------------------
-local setBtn   = createButton("Set Checkpoint", 50)
-local tpBtn    = createButton("Instant TP: OFF", 95)
-local speedBtn = createButton("Speed: OFF", 140)
-local noclipBtn= createButton("Noclip: OFF", 185)
+local savedCFrame
+local tpEnabled = false
+local speedEnabled = false
+local noclipEnabled = false
 
 --------------------------------------------------
--- Stealth Noclip Setup
+-- BUTTONS
+--------------------------------------------------
+local setBtn    = createButton("Set Checkpoint", 50)
+local tpBtn     = createButton("Instant TP: OFF", 95)
+local speedBtn  = createButton("Speed: OFF", 140)
+local noclipBtn = createButton("Noclip: OFF", 185)
+
+--------------------------------------------------
+-- STEALTH NOCLIP
 --------------------------------------------------
 pcall(function()
 	PhysicsService:CreateCollisionGroup("NoClipGroup")
 	PhysicsService:CollisionGroupSetCollidable("NoClipGroup", "Default", false)
 end)
 
-local function applyNoclip(char)
-	for _, v in pairs(char:GetDescendants()) do
+local function setCollision(char, group)
+	for _, v in ipairs(char:GetDescendants()) do
 		if v:IsA("BasePart") then
 			pcall(function()
-				PhysicsService:SetPartCollisionGroup(v, "NoClipGroup")
+				PhysicsService:SetPartCollisionGroup(v, group)
 			end)
 		end
 	end
 end
 
-local function removeNoclip(char)
-	for _, v in pairs(char:GetDescendants()) do
-		if v:IsA("BasePart") then
-			pcall(function()
-				PhysicsService:SetPartCollisionGroup(v, "Default")
-			end)
-		end
-	end
-end
-
---------------------------------------------------
--- Runtime handlers
---------------------------------------------------
 RunService.Stepped:Connect(function()
 	if noclipEnabled and player.Character then
 		local hum = player.Character:FindFirstChildOfClass("Humanoid")
@@ -119,7 +132,7 @@ RunService.Stepped:Connect(function()
 end)
 
 --------------------------------------------------
--- Button logic
+-- BUTTON LOGIC
 --------------------------------------------------
 setBtn.MouseButton1Click:Connect(function()
 	local char = player.Character
@@ -150,14 +163,14 @@ noclipBtn.MouseButton1Click:Connect(function()
 	if not char then return end
 
 	if noclipEnabled then
-		applyNoclip(char)
+		setCollision(char, "NoClipGroup")
 	else
-		removeNoclip(char)
+		setCollision(char, "Default")
 	end
 end)
 
 --------------------------------------------------
--- Instant TP (NO desync required)
+-- INSTANT TP (NO DESYNC)
 --------------------------------------------------
 ProximityPromptService.PromptButtonHoldEnded:Connect(function(prompt, who)
 	if who ~= player then return end
@@ -172,7 +185,7 @@ ProximityPromptService.PromptButtonHoldEnded:Connect(function(prompt, who)
 end)
 
 --------------------------------------------------
--- Drag UI
+-- DRAG
 --------------------------------------------------
 local dragging, dragStart, startPos
 
